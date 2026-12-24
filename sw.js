@@ -1,5 +1,5 @@
 // 계산기를 인터넷 없이도 열리게 저장해 두는 파일. 앱을 고치면 VERSION 숫자를 올리세요.
-const VERSION = "cleanhada-calc-v1";
+const VERSION = "cleanhada-calc-v2";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

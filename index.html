@@ -59,7 +59,14 @@ h1{font-size:26px; line-height:1.3; margin:4px 0 6px; font-weight:700; letter-sp
   font:inherit; font-weight:500; padding:10px 0; border-radius:8px; cursor:pointer;
   border:1px solid var(--line); background:var(--bg); color:var(--ink);
 }
-.freq button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff}
+.freq button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:800}
+/* 어두운 화면: 선택한 버튼은 노란 바탕 + 검은 글씨로 확실히 구분 */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .freq button[aria-pressed="true"]{background:#FFD54A; border-color:#FFD54A; color:#14181A; box-shadow:0 0 0 2px #fff}
+  :root:not([data-theme="light"]) .day.on{background:#FFD54A; color:#14181A}
+}
+:root[data-theme="dark"] .freq button[aria-pressed="true"]{background:#FFD54A; border-color:#FFD54A; color:#14181A; box-shadow:0 0 0 2px #fff}
+:root[data-theme="dark"] .day.on{background:#FFD54A; color:#14181A}
 .week{display:grid; grid-template-columns:repeat(7,1fr); gap:4px}
 .day{text-align:center; font-size:13px; padding:6px 0; border-radius:6px; background:var(--day-off); color:var(--muted); transition:background .2s,color .2s}
 .day.on{background:var(--accent-soft); color:var(--accent); font-weight:700}
