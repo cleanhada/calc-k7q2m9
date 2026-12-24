@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#13294B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="클린하다 견적">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>클린하다 견적 계산기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#EEF4F5; --surface:#FFFFFF; --ink:#14303A; --muted:#5B7480;
+  --accent:#1F8A7A; --accent-soft:#D5ECE8; --line:#C9D7DA; --day-off:#E3EBED;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1E23; --surface:#162A31; --ink:#E4EFF1; --muted:#93AAB2;
+    --accent:#4FC2AE; --accent-soft:#1D3E3A; --line:#2A434B; --day-off:#21363D;
+    color-scheme: dark;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.wrap{max-width:560px; margin:0 auto; padding:28px 18px 48px}
+header{margin-bottom:24px}
+.brand{font-weight:700; font-size:15px; color:var(--accent); margin:0}
+h1{font-size:26px; line-height:1.3; margin:4px 0 6px; font-weight:700; letter-spacing:-0.02em}
+.lead{margin:0; color:var(--muted); font-size:15px}
+
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px 18px; margin-bottom:14px}
+.field + .field{margin-top:22px; padding-top:22px; border-top:1px solid var(--line)}
+.label{display:flex; justify-content:space-between; align-items:baseline; font-weight:500; margin-bottom:10px}
+.label small{font-weight:400; color:var(--muted); font-size:13px}
+
+.area-row{display:flex; align-items:center; gap:12px}
+.area-row input[type=range]{flex:1; accent-color:var(--accent)}
+.num{
+  width:92px; padding:8px 10px; font:inherit; font-weight:700; font-size:18px; text-align:right;
+  border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink);
+}
+.unit{color:var(--muted)}
+
+.freq{display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-bottom:12px}
+.freq button{
+  font:inherit; font-weight:500; padding:10px 0; border-radius:8px; cursor:pointer;
+  border:1px solid var(--line); background:var(--bg); color:var(--ink);
+}
+.freq button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff}
+.week{display:grid; grid-template-columns:repeat(7,1fr); gap:4px}
+.day{text-align:center; font-size:13px; padding:6px 0; border-radius:6px; background:var(--day-off); color:var(--muted); transition:background .2s,color .2s}
+.day.on{background:var(--accent-soft); color:var(--accent); font-weight:700}
+.week-note{font-size:13px; color:var(--muted); margin-top:6px}
+
+.stepper{display:flex; align-items:center; gap:10px}
+.stepper button{
+  width:44px; height:44px; border-radius:50%; border:1px solid var(--line);
+  background:var(--bg); color:var(--ink); font-size:20px; cursor:pointer;
+}
+.stepper output{min-width:28px; text-align:center; font-weight:700; font-size:18px}
+
+.check{display:flex; align-items:flex-start; gap:10px; padding:6px 0; cursor:pointer}
+.check input{width:20px; height:20px; margin-top:3px; accent-color:var(--accent)}
+.check span small{display:block; color:var(--muted); font-size:13px}
+
+.result{background:var(--ink); color:var(--bg); border:none}
+.result .monthly-label{font-size:14px; opacity:.8; margin:0}
+.monthly{font-size:40px; font-weight:700; letter-spacing:-0.02em; line-height:1.2; margin:2px 0 4px}
+.per{margin:0 0 16px; opacity:.85}
+.breakdown{width:100%; border-collapse:collapse; font-size:14px}
+.breakdown td{padding:7px 0; border-top:1px solid color-mix(in srgb, var(--bg) 22%, transparent)}
+.breakdown td:last-child{text-align:right; font-variant-numeric:tabular-nums}
+.min-note{font-size:13px; opacity:.8; margin:10px 0 0}
+
+details{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:4px 18px}
+summary{cursor:pointer; padding:14px 0; font-weight:500}
+.table-wrap{overflow-x:auto; padding-bottom:16px}
+.rates{width:100%; border-collapse:collapse; font-size:14px; min-width:320px}
+.rates th,.rates td{padding:6px 4px; text-align:left; border-bottom:1px solid var(--line)}
+.rates th{font-weight:500; color:var(--muted); font-size:13px}
+.rates input{width:100%; padding:6px 8px; font:inherit; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); text-align:right}
+.extra{display:grid; grid-template-columns:1fr 120px; gap:8px 12px; align-items:center; margin-top:14px; font-size:14px}
+.btn{font:inherit; font-size:14px; padding:10px 14px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer}
+.reset{margin-top:14px}
+.bands{max-height:340px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:8px}
+.band{display:grid; grid-template-columns:56px minmax(0,1fr) 20px; gap:8px; align-items:center; margin-bottom:6px}
+.band input{width:100%; min-width:0; padding:8px; font:inherit; font-size:16px; text-align:right; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink)}
+.band input.edited{background:var(--accent-soft); border-color:var(--accent); font-weight:700}
+.wc-row{padding-bottom:8px}
+.wc-name{margin-right:auto}
+.place-row{display:grid; grid-template-columns:minmax(0,1fr) 110px auto; gap:6px; margin-bottom:8px}
+.place-row input{width:100%; min-width:0; padding:9px 8px; font:inherit; font-size:16px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink)}
+.place-row input[type=number]{text-align:right}
+.backup{margin-top:20px; padding-top:16px; border-top:1px solid var(--line)}
+.backup h2{font-size:14px; margin:0 0 4px; font-weight:700}
+.backup p{font-size:13px; color:var(--muted); margin:0 0 10px}
+.backup textarea{width:100%; height:64px; margin:10px 0 8px; padding:8px; font:inherit; font-size:13px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); resize:vertical}
+.backup .msg{margin:8px 0 0; min-height:1.4em; color:var(--accent); font-weight:500}
+.foot{font-size:13px; color:var(--muted); margin-top:18px}
+
+button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.day{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="brand">클린하다</p>
+    <h1>정기청소 견적 계산기</h1>
+    <p class="lead">평수와 주 방문 횟수를 고르면 월 예상 금액이 바로 나와요.</p>
+  </header>
+
+  <section class="panel" aria-label="견적 조건">
+    <div class="field">
+      <div class="label"><span>청소 면적</span><small>5평 단위 금액 적용</small></div>
+      <div class="area-row">
+        <input type="range" id="areaRange" min="5" max="300" step="5" value="30" aria-label="평수 슬라이더">
+        <input type="number" id="area" class="num" min="1" max="2000" value="30" inputmode="numeric" aria-label="평수">
+        <span class="unit">평</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="label"><span>방문 횟수</span><small>주 기준</small></div>
+      <div class="freq" id="freq" role="group" aria-label="주 방문 횟수"></div>
+      <div class="week" id="week" aria-hidden="true"></div>
+      <p class="week-note" id="weekNote"></p>
+    </div>
+
+    <div class="field">
+      <div class="label"><span>추가 조건</span></div>
+      <div class="stepper wc-row">
+        <span class="wc-name">화장실</span>
+        <button type="button" id="wcMinus" aria-label="화장실 줄이기">−</button>
+        <output id="wc">0</output>
+        <button type="button" id="wcPlus" aria-label="화장실 늘리기">+</button>
+        <span class="unit">개</span>
+      </div>
+      <label class="check"><input type="checkbox" id="optNight"><span>야간·주말 작업<small>바닥·화장실 금액에 할증</small></span></label>
+      <div id="placeChecks"></div>
+      <label class="check"><input type="checkbox" id="optVat"><span>부가세 10% 포함해서 보기</span></label>
+    </div>
+  </section>
+
+  <section class="panel result" aria-live="polite">
+    <p class="monthly-label">월 예상 금액</p>
+    <p class="monthly" id="monthly">0원</p>
+    <p class="per" id="per"></p>
+    <table class="breakdown"><tbody id="breakdown"></tbody></table>
+    <p class="min-note" id="minNote" hidden></p>
+  </section>
+
+  <details>
+    <summary>단가 설정 (사장님용)</summary>
+    <div class="table-wrap">
+      <table class="rates">
+        <thead><tr><th>주 횟수</th><th>기본 평당 단가</th><th>화장실 1개 월 단가</th></tr></thead>
+        <tbody id="rateBody"></tbody>
+      </table>
+      <div class="extra">
+        <label for="minFee">월 최소 금액</label><input type="number" id="minFee" class="num" style="width:100%">
+        <label for="nightPct">야간·주말 할증 (%)</label><input type="number" id="nightPct" class="num" style="width:100%">
+      </div>
+      <div class="backup">
+        <h2>평수별 월 금액 (5평 단위)</h2>
+        <p>횟수를 고르고 평수 옆 금액을 고치세요. 고친 칸은 색이 바뀌고, 지우면 기본 평당 단가로 계산한 금액으로 돌아갑니다.</p>
+        <div class="freq" id="tabFreq" role="group" aria-label="금액표 주 횟수"></div>
+        <div class="bands" id="bands"></div>
+      </div>
+      <div class="backup">
+        <h2>별도 장소</h2>
+        <p>계단, 흡연실처럼 따로 받는 곳을 넣어요. 이름과 월 금액을 바로 고칠 수 있어요.</p>
+        <div id="placeRows"></div>
+        <button type="button" class="btn" id="addPlace">+ 장소 추가</button>
+      </div>
+      <button type="button" class="btn reset" id="reset">샘플 단가로 되돌리기</button>
+
+      <div class="backup">
+        <h2>단가 옮기기</h2>
+        <p>브라우저에서 쓰던 단가를 설치한 앱으로 옮기거나, 다른 폰으로 옮길 때 써요. 한쪽에서 복사해서 다른 쪽에 붙여넣으면 됩니다.</p>
+        <button type="button" class="btn" id="copyRates">지금 단가 복사</button>
+        <textarea id="pasteRates" aria-label="붙여넣은 단가" placeholder="복사한 단가를 여기에 붙여넣기"></textarea>
+        <button type="button" class="btn" id="applyRates">붙여넣은 단가 적용</button>
+        <p class="msg" id="backupMsg" role="status"></p>
+      </div>
+    </div>
+  </details>
+
+  <p class="foot">샘플 단가 기준의 예상 금액이에요. 최종 견적은 현장 확인 후 확정됩니다. 1회 금액은 한 달을 4.3주로 계산했어요.</p>
+</div>
+
+<script>
+const DEFAULTS = {
+  floor:[4000,6500,9000,10500,11500,12500],
+  wc:[50000,65000,80000,95000,110000,130000],
+  table:[{},{},{},{},{},{}], min:200000, night:20, places:[{name:"탕비실·주방 관리", price:30000}]
+};
+const KEY = "cleanhada-rates-v1";
+let rates = JSON.parse(JSON.stringify(DEFAULTS));
+try { const s = localStorage.getItem(KEY); if (s) rates = Object.assign(rates, JSON.parse(s)); } catch(e) {}
+function saveRates(){ try { localStorage.setItem(KEY, JSON.stringify(rates)); } catch(e) {} }
+
+const state = {area:30, freq:3, wc:0};
+const DAYS = ["월","화","수","목","금","토","일"];
+const PATTERN = {1:[0],2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5]};
+const won = n => Math.round(n).toLocaleString("ko-KR") + "원";
+const esc = t => String(t).replace(/[&<>]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const $ = id => document.getElementById(id);
+
+const freqEl = $("freq");
+for (let i=1;i<=6;i++){
+  const b = document.createElement("button");
+  b.type="button"; b.textContent = "주 "+i+"회"; b.dataset.n=i;
+  b.addEventListener("click",()=>{ state.freq=i; render(); });
+  freqEl.appendChild(b);
+}
+const weekEl = $("week");
+DAYS.forEach(d=>{ const s=document.createElement("div"); s.className="day"; s.textContent=d; weekEl.appendChild(s); });
+
+const rateBody = $("rateBody");
+for (let i=0;i<6;i++){
+  const tr=document.createElement("tr");
+  tr.innerHTML = `<td>주 ${i+1}회</td><td><input type="number" inputmode="numeric" data-k="floor" data-i="${i}" aria-label="주 ${i+1}회 평당 월 단가"></td><td><input type="number" inputmode="numeric" data-k="wc" data-i="${i}" aria-label="주 ${i+1}회 화장실 월 단가"></td>`;
+  rateBody.appendChild(tr);
+}
+// 평수는 5평 단위로 올림 (47평 → 50평)
+const band = a => Math.ceil(a/5)*5;
+const baseAmt = (i,b) => b*rates.floor[i];
+const bandAmt = (i,b) => rates.table[i][b] ?? baseAmt(i,b);
+let tab = 2;
+for (let i=0;i<6;i++){
+  const b=document.createElement("button"); b.type="button"; b.textContent="주 "+(i+1)+"회";
+  b.addEventListener("click",()=>{ tab=i; drawBands(); });
+  $("tabFreq").appendChild(b);
+}
+function drawBands(){
+  [...$("tabFreq").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===tab)));
+  const rows=[];
+  for (let a=5;a<=300;a+=5){
+    const l=document.createElement("label"); l.className="band";
+    const n=document.createElement("span"); n.textContent=a+"평";
+    const v=document.createElement("input"); v.type="number"; v.inputMode="numeric"; v.dataset.area=a;
+    v.value=bandAmt(tab,a); v.classList.toggle("edited", a in rates.table[tab]); v.setAttribute("aria-label",`주 ${tab+1}회 ${a}평 월 금액`);
+    v.addEventListener("input",()=>{
+      if (v.value==="") delete rates.table[tab][a]; else rates.table[tab][a]=Number(v.value)||0;
+      v.classList.toggle("edited", a in rates.table[tab]); saveRates(); render();
+    });
+    v.addEventListener("blur",()=>{ v.value=bandAmt(tab,a); });
+    const u=document.createElement("span"); u.textContent="원";
+    l.append(n,v,u); rows.push(l);
+  }
+  $("bands").replaceChildren(...rows);
+}
+const picked = new Set();   // 이번 견적에 넣은 장소
+const placeName = p => p.name.trim() || "이름 없는 장소";
+function drawChecks(){
+  $("placeChecks").replaceChildren(...rates.places.map(p=>{
+    const l=document.createElement("label"); l.className="check";
+    const c=document.createElement("input"); c.type="checkbox"; c.checked=picked.has(p);
+    c.addEventListener("change",()=>{ c.checked?picked.add(p):picked.delete(p); render(); });
+    const t=document.createElement("span"); t.textContent=placeName(p);
+    const m=document.createElement("small"); m.textContent="월 "+won(p.price)+" 추가"; t.appendChild(m);
+    l.append(c,t); return l;
+  }));
+}
+function drawPlaceRows(){
+  $("placeRows").replaceChildren(...rates.places.map((p,i)=>{
+    const row=document.createElement("div"); row.className="place-row";
+    const n=document.createElement("input"); n.type="text"; n.value=p.name; n.placeholder="장소 이름"; n.setAttribute("aria-label","장소 이름");
+    const v=document.createElement("input"); v.type="number"; v.inputMode="numeric"; v.value=p.price||""; v.placeholder="월 금액"; v.setAttribute("aria-label","월 금액");
+    const d=document.createElement("button"); d.type="button"; d.className="btn"; d.textContent="삭제";
+    n.addEventListener("input",()=>{ p.name=n.value; saveRates(); drawChecks(); render(); });
+    v.addEventListener("input",()=>{ p.price=Number(v.value)||0; saveRates(); drawChecks(); render(); });
+    d.addEventListener("click",()=>{ if(d.textContent==="삭제"){ d.textContent="한 번 더"; setTimeout(()=>{d.textContent="삭제"},3000); return; } picked.delete(p); rates.places.splice(i,1); saveRates(); drawPlaceRows(); drawChecks(); render(); });
+    row.append(n,v,d); return row;
+  }));
+}
+$("addPlace").addEventListener("click",()=>{ rates.places.push({name:"",price:0}); saveRates(); drawPlaceRows(); drawChecks(); render(); $("placeRows").lastElementChild.querySelector("input").focus(); });
+function fillRates(){
+  picked.clear(); drawPlaceRows(); drawChecks(); drawBands();
+  rateBody.querySelectorAll("input").forEach(inp=>{ inp.value = rates[inp.dataset.k][inp.dataset.i]; });
+  $("minFee").value=rates.min; $("nightPct").value=rates.night; 
+}
+rateBody.addEventListener("input",e=>{
+  const t=e.target; if(!t.dataset.k) return;
+  rates[t.dataset.k][t.dataset.i] = Number(t.value)||0; saveRates(); drawBands(); render();
+});
+[["minFee","min"],["nightPct","night"]].forEach(([id,k])=>{
+  $(id).addEventListener("input",e=>{ rates[k]=Number(e.target.value)||0; saveRates(); render(); });
+});
+$("reset").addEventListener("click",()=>{
+  rates = JSON.parse(JSON.stringify(DEFAULTS));
+  try { localStorage.removeItem(KEY); } catch(e) {}
+  fillRates(); render();
+});
+
+// 단가 옮기기
+const msg = t => { $("backupMsg").textContent = t; };
+$("copyRates").addEventListener("click", async ()=>{
+  const text = JSON.stringify(rates);
+  try { await navigator.clipboard.writeText(text); msg("복사했어요. 옮길 쪽에서 붙여넣기 하세요."); }
+  catch(e){
+    const ta=$("pasteRates"); ta.value=text; ta.focus(); ta.select();
+    msg("아래 칸에 단가를 띄웠어요. 전체 선택 후 복사하세요.");
+  }
+});
+$("applyRates").addEventListener("click", ()=>{
+  try {
+    const r = JSON.parse($("pasteRates").value.trim());
+    const arr = a => Array.isArray(a) && a.length===6 && a.every(x=>typeof x==="number" && isFinite(x));
+    const num = x => typeof x==="number" && isFinite(x);
+    if (!arr(r.floor) || !arr(r.wc) || !num(r.min) || !num(r.night) || (r.table && !(Array.isArray(r.table) && r.table.length===6 && r.table.every(o=>o && Object.values(o).every(num)))) || !Array.isArray(r.places) || !r.places.every(p=>p && typeof p.name==="string" && num(p.price))) throw 0;
+    rates = {table:r.table || [{},{},{},{},{},{}], floor:r.floor, wc:r.wc, min:r.min, night:r.night, places:r.places.map(p=>({name:p.name, price:p.price}))};
+    saveRates(); fillRates(); render(); $("pasteRates").value=""; msg("단가를 적용했어요.");
+  } catch(e){ msg("단가 형식이 맞지 않아요. '지금 단가 복사'로 복사한 내용만 붙여넣어 주세요."); }
+});
+
+$("areaRange").addEventListener("input",e=>{ state.area=Number(e.target.value); $("area").value=state.area; render(); });
+$("area").addEventListener("input",e=>{
+  state.area=Math.max(0,Number(e.target.value)||0);
+  $("areaRange").value=Math.min(300,Math.max(5,state.area)); render();
+});
+$("wcMinus").addEventListener("click",()=>{ state.wc=Math.max(0,state.wc-1); render(); });
+$("wcPlus").addEventListener("click",()=>{ state.wc=Math.min(20,state.wc+1); render(); });
+["optNight","optVat"].forEach(id=>$(id).addEventListener("change",render));
+
+function render(){
+  const i = state.freq-1;
+  freqEl.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", String(Number(b.dataset.n)===state.freq)));
+  const on = PATTERN[state.freq];
+  weekEl.querySelectorAll(".day").forEach((d,idx)=>d.classList.toggle("on", on.includes(idx)));
+  $("weekNote").textContent = "예시 방문 요일: " + on.map(x=>DAYS[x]).join(", ");
+  $("wc").textContent = state.wc;
+
+  const size = band(state.area);
+  const floor = size ? bandAmt(i,size) : 0;
+  const wc = state.wc * rates.wc[i];
+  const night = $("optNight").checked ? (floor+wc) * rates.night/100 : 0;
+  const extras = rates.places.filter(p=>picked.has(p));
+  let sub = floor + wc + night + extras.reduce((a,p)=>a+p.price,0);
+  const minApplied = sub < rates.min;
+  if (minApplied) sub = rates.min;
+  const vat = $("optVat").checked ? sub*0.1 : 0;
+  const total = sub + vat;
+  const visits = state.freq * 4.3;
+
+  $("monthly").textContent = won(total);
+  $("per").textContent = `1회 약 ${won(total/visits)} · 월 약 ${Math.round(visits)}회 방문`;
+
+  const rows = [
+    [size===state.area ? `바닥 ${size}평 (주 ${state.freq}회)` : `바닥 ${state.area}평 → ${size}평 금액 (주 ${state.freq}회)`, floor]
+  ];
+  if (wc) rows.push([`화장실 ${state.wc}개 × ${rates.wc[i].toLocaleString("ko-KR")}원`, wc]);
+  if (night) rows.push([`야간·주말 할증 ${rates.night}%`, night]);
+  extras.forEach(p=>rows.push([placeName(p), p.price]));
+  if (vat) rows.push(["부가세 10%", vat]);
+  $("breakdown").innerHTML = rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${won(r[1])}</td></tr>`).join("");
+
+  const mn = $("minNote");
+  mn.hidden = !minApplied;
+  if (minApplied) mn.textContent = `계산 금액이 월 최소 금액보다 적어서 최소 금액 ${won(rates.min)}으로 적용했어요.`;
+}
+fillRates(); render();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(()=>{}); });
+}
+</script>
+</body>
+</html>
